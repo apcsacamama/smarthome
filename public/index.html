@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Arduino Control Panel</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%; max-width: 1000px; }
+        .card { background: white; padding: 20px; border-radius: 12px; shadow: 0 4px 6px rgba(0,0,0,0.1); border: 1px solid #ddd; }
+        h3 { margin-top: 0; color: #1a73e8; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        button { flex: 1; padding: 10px; cursor: pointer; border: none; border-radius: 5px; font-weight: bold; color: white; }
+        .on { background: #28a745; }
+        .off { background: #dc3545; }
+        input[type=range] { width: 100%; }
+        .status { font-size: 0.8em; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <h2>Hardware Control Dashboard</h2>
+    <div class="grid" id="ui-grid">
+        <div class="card">
+            <h3>⚙️ DC Motor</h3>
+            <div class="btn-group">
+                <button class="on" onclick="send('motor', 'state', 1)">START</button>
+                <button class="off" onclick="send('motor', 'state', 0)">STOP</button>
+            </div>
+            <label>Speed Control</label>
+            <input type="range" min="0" max="255" value="0" onchange="send('motor', 'speed', this.value)">
+            <div id="motor-status" class="status">Status: Ready</div>
+        </div>
+    </div>
+
+    <script>
+        // Generate 5 LED Cards
+        var grid = document.getElementById('ui-grid');
+        for (var i = 1; i <= 5; i++) {
+            var ledId = "led" + i;
+            var html = 
+                '<div class="card">' +
+                    '<h3>💡 LED ' + i + '</h3>' +
+                    '<div class="btn-group">' +
+                        '<button class="on" onclick="send(\''+ledId+'\', \'state\', 1)">ON</button>' +
+                        '<button class="off" onclick="send(\''+ledId+'\', \'state\', 0)">OFF</button>' +
+                    '</div>' +
+                    '<label>Brightness</label>' +
+                    '<input type="range" min="0" max="255" value="127" onchange="send(\''+ledId+'\', \'brightness\', this.value)">' +
+                    '<div id="'+ledId+'-status" class="status">Status: Ready</div>' +
+                '</div>';
+            grid.innerHTML += html;
+        }
+
+        async function send(device, action, value) {
+            var statusDiv = document.getElementById(device + "-status");
+            statusDiv.innerText = "Processing...";
+            try {
+                var url = "/control?device=" + device + "&action=" + action + "&value=" + value;
+                await fetch(url);
+                statusDiv.innerText = "Sent: " + action + " (" + value + ")";
+            } catch (e) {
+                statusDiv.innerText = "Error connecting to server";
+            }
+        }
+    </script>
+</body>
+</html>
